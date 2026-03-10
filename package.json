@@ -1,0 +1,20 @@
+{
+  "name": "zetahub",
+  "private": true,
+  "workspaces": [
+    "core",
+    "gateway",
+    "edge",
+    "cli"
+  ],
+  "scripts": {
+    "build": "bun run --filter '*' build",
+    "dev": "bun run --filter gateway dev",
+    "test": "bun test",
+    "test:watch": "bun test --watch",
+    "test:coverage": "bun test --coverage"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}

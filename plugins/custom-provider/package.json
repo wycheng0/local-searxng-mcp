@@ -1,0 +1,13 @@
+{
+  "name": "custom-provider",
+  "version": "1.0.0",
+  "description": "Custom provider plugin for Zeta Hub",
+  "main": "index.ts",
+  "type": "module",
+  "dependencies": {
+    "zeta-core": "workspace:*"
+  },
+  "peerDependencies": {
+    "typescript": "^5.0.0"
+  }
+}

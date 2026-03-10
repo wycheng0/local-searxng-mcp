@@ -1,0 +1,381 @@
+version: "1.0"
+name: "Test MCP Server Test Suite"
+description: "测试 Test MCP Server 的所有工具功能"
+
+config:
+  transport: stdio
+  stdio:
+    command: "node"
+    args: ["dist/index.js"]
+    cwd: "./test-mcp-server"
+  timeout: 10000
+
+# 测试变量
+variables:
+  test_message: "Hello MCP"
+  test_user_id: "1"
+
+tests:
+  # ========== 基础功能测试 ==========
+  
+  - name: "Echo 基础测试"
+    id: "echo_basic"
+    description: "测试基本的 echo 功能"
+    tool: "echo"
+    input:
+      message: "${test_message}"
+      uppercase: false
+      repeat: 1
+    assertions:
+      - type: "status"
+        expected: "success"
+      - type: "jsonPath"
+        path: "$.original"
+        expected: "${test_message}"
+      - type: "jsonPath"
+        path: "$.word_count"
+        expected: 2
+
+  - name: "Echo 大写转换"
+    id: "echo_uppercase"
+    tool: "echo"
+    input:
+      message: "hello"
+      uppercase: true
+      repeat: 2
+    assertions:
+      - type: "jsonPath"
+        path: "$.processed"
+        expected: "HELLO"
+      - type: "jsonPath"
+        path: "$.repeated"
+        expected: "HELLO HELLO"
+
+  # ========== 计算器测试 ==========
+
+  - name: "计算器加法"
+    id: "calc_add"
+    tool: "calculator"
+    input:
+      operation: "add"
+      a: 10
+      b: 20
+      precision: 2
+    assertions:
+      - type: "jsonPath"
+        path: "$.result"
+        expected: 30
+      - type: "jsonPath"
+        path: "$.operation"
+        expected: "add"
+
+  - name: "计算器减法"
+    id: "calc_subtract"
+    tool: "calculator"
+    input:
+      operation: "subtract"
+      a: 50
+      b: 30
+    assertions:
+      - type: "jsonPath"
+        path: "$.result"
+        expected: 20
+
+  - name: "计算器乘法"
+    id: "calc_multiply"
+    tool: "calculator"
+    input:
+      operation: "multiply"
+      a: 5
+      b: 6
+    assertions:
+      - type: "jsonPath"
+        path: "$.result"
+        expected: 30
+
+  - name: "计算器除法"
+    id: "calc_divide"
+    tool: "calculator"
+    input:
+      operation: "divide"
+      a: 100
+      b: 4
+      precision: 2
+    assertions:
+      - type: "jsonPath"
+        path: "$.result"
+        expected: 25
+
+  - name: "计算器除零错误"
+    id: "calc_divide_by_zero"
+    tool: "calculator"
+    input:
+      operation: "divide"
+      a: 10
+      b: 0
+    assertions:
+      - type: "status"
+        expected: "error"
+
+  # ========== 用户管理测试 ==========
+
+  - name: "列出所有用户"
+    id: "list_all_users"
+    tool: "list_users"
+    input:
+      limit: 10
+      offset: 0
+    assertions:
+      - type: "jsonPath"
+        path: "$.total"
+        operator: "greaterThan"
+        expected: 0
+      - type: "jsonPath"
+        path: "$.users"
+        operator: "typeOf"
+        expected: "array"
+
+  - name: "列出活跃用户"
+    id: "list_active_users"
+    tool: "list_users"
+    input:
+      active_only: true
+      limit: 10
+    assertions:
+      - type: "jsonPath"
+        path: "$.users[0].active"
+        expected: true
+
+  - name: "搜索用户"
+    id: "search_users"
+    tool: "list_users"
+    input:
+      search: "Alice"
+      limit: 5
+    assertions:
+      - type: "jsonPath"
+        path: "$.users[0].name"
+        expected: "Alice"
+
+  - name: "获取单个用户"
+    id: "get_user_by_id"
+    tool: "get_user"
+    input:
+      user_id: "${test_user_id}"
+    assertions:
+      - type: "jsonPath"
+        path: "$.id"
+        expected: "${test_user_id}"
+      - type: "jsonPath"
+        path: "$.name"
+        expected: "Alice"
+
+  - name: "获取不存在的用户"
+    id: "get_nonexistent_user"
+    tool: "get_user"
+    input:
+      user_id: "999"
+    assertions:
+      - type: "status"
+        expected: "error"
+
+  - name: "创建新用户"
+    id: "create_new_user"
+    tool: "create_user"
+    input:
+      name: "Test User"
+      email: "test@example.com"
+      age: 25
+    assertions:
+      - type: "jsonPath"
+        path: "$.user.name"
+        expected: "Test User"
+      - type: "jsonPath"
+        path: "$.user.active"
+        expected: true
+
+  - name: "创建重复邮箱用户"
+    id: "create_duplicate_user"
+    tool: "create_user"
+    input:
+      name: "Another User"
+      email: "alice@example.com"
+    assertions:
+      - type: "status"
+        expected: "error"
+
+  # ========== 数据生成测试 ==========
+
+  - name: "生成用户数据"
+    id: "generate_user_data"
+    tool: "generate_data"
+    input:
+      type: "users"
+      count: 5
+      include_metadata: true
+    assertions:
+      - type: "jsonPath"
+        path: "$.count"
+        expected: 5
+      - type: "jsonPath"
+        path: "$.type"
+        expected: "users"
+      - type: "jsonPath"
+        path: "$.metadata"
+        operator: "exists"
+
+  - name: "生成商品数据"
+    id: "generate_item_data"
+    tool: "generate_data"
+    input:
+      type: "items"
+      count: 3
+    assertions:
+      - type: "jsonPath"
+        path: "$.data[0].price"
+        operator: "typeOf"
+        expected: "number"
+
+  # ========== 输入验证测试 ==========
+
+  - name: "验证有效输入"
+    id: "validate_valid_input"
+    tool: "validate_input"
+    input:
+      data:
+        name: "John"
+        age: 30
+        email: "john@example.com"
+      required_fields: ["name", "email"]
+      field_types:
+        name: "string"
+        age: "number"
+    assertions:
+      - type: "jsonPath"
+        path: "$.valid"
+        expected: true
+      - type: "jsonPath"
+        path: "$.errors"
+        operator: "lengthLessThan"
+        expected: 1
+
+  - name: "验证缺失必填字段"
+    id: "validate_missing_fields"
+    tool: "validate_input"
+    input:
+      data:
+        name: "John"
+      required_fields: ["name", "email", "age"]
+    assertions:
+      - type: "jsonPath"
+        path: "$.valid"
+        expected: false
+      - type: "jsonPath"
+        path: "$.errors"
+        operator: "lengthGreaterThan"
+        expected: 0
+
+  # ========== 服务器信息测试 ==========
+
+  - name: "获取服务器信息"
+    id: "get_server_info"
+    tool: "get_server_info"
+    input: {}
+    assertions:
+      - type: "jsonPath"
+        path: "$.name"
+        expected: "test-mcp-server"
+      - type: "jsonPath"
+        path: "$.tools_count"
+        expected: 9
+      - type: "jsonPath"
+        path: "$.uptime"
+        operator: "greaterThan"
+        expected: 0
+
+  # ========== 链式调用测试 ==========
+
+  - name: "链式调用: 获取服务器信息并列出所有用户"
+    id: "chain_server_to_users"
+    description: "先获取服务器统计信息，然后使用这些信息查询用户"
+    steps:
+      - name: "获取服务器信息"
+        tool: "get_server_info"
+        input: {}
+        capture:
+          user_count: "$.database_stats.users"
+          server_version: "$.version"
+      
+      - name: "列出所有用户"
+        tool: "list_users"
+        input:
+          limit: "${user_count}"
+          offset: 0
+        assertions:
+          - type: "jsonPath"
+            path: "$.count"
+            expected: "${user_count}"
+          - type: "jsonPath"
+            path: "$.users"
+            operator: "lengthGreaterThan"
+            expected: 0
+
+  - name: "链式调用: 获取用户然后验证"
+    id: "chain_get_and_validate"
+    steps:
+      - name: "获取用户"
+        tool: "get_user"
+        input:
+          user_id: "2"
+        capture:
+          user_name: "$.name"
+          user_email: "$.email"
+      
+      - name: "验证用户数据"
+        tool: "validate_input"
+        input:
+          data:
+            name: "${user_name}"
+            email: "${user_email}"
+          required_fields: ["name", "email"]
+          field_types:
+            name: "string"
+            email: "string"
+        assertions:
+          - type: "jsonPath"
+            path: "$.valid"
+            expected: true
+
+  # ========== 随机延迟测试 ==========
+  
+  - name: "随机延迟测试"
+    id: "random_delay_test"
+    tool: "random_delay"
+    input:
+      min_delay: 100
+      max_delay: 500
+      should_fail: false
+      fail_rate: 0
+    assertions:
+      - type: "status"
+        expected: "success"
+      - type: "jsonPath"
+        path: "$.actual_delay"
+        operator: "greaterThan"
+        expected: 50
+
+  # ========== Markdown 格式测试 ==========
+
+  - name: "用户列表 Markdown 格式"
+    id: "list_users_markdown"
+    tool: "list_users"
+    input:
+      limit: 3
+      response_format: "markdown"
+    assertions:
+      - type: "regex"
+        path: "$.content"
+        pattern: "^# Users"
+      - type: "regex"
+        path: "$.content"
+        pattern: "\\| ID \\| Name \\|"

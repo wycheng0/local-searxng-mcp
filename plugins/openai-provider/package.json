@@ -1,0 +1,10 @@
+{
+  "name": "@zetahub/openai-provider",
+  "version": "0.0.1",
+  "main": "index.ts",
+  "dependencies": {
+    "zeta-core": "workspace:*",
+    "zeta-gateway": "workspace:*"
+  },
+  "private": true
+}

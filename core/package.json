@@ -1,0 +1,16 @@
+{
+  "name": "zeta-core",
+  "version": "0.0.1",
+  "description": "Zeta Hub Core - Domain Layer",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "bun run --watch src/index.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.3"
+  },
+  "private": true
+}
